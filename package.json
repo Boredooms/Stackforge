@@ -1,0 +1,23 @@
+{
+  "name": "stackforge-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "StackForge — generate compatibility-checked dev stack setup commands from the web or the terminal.",
+  "workspaces": [
+    "website",
+    "cli",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=website",
+    "build": "npm run build --workspace=website",
+    "start": "npm run start --workspace=website",
+    "lint": "npm run lint --workspace=website",
+    "test": "npm run test --workspace=packages/core && npm run test --workspace=website",
+    "cli:build": "npm run build --workspace=cli",
+    "cli:dev": "npm run dev --workspace=cli"
+  },
+  "devDependencies": {
+    "typescript": "^5"
+  }
+}

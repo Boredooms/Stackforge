@@ -1,0 +1,29 @@
+{
+  "name": "@stackforge/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Shared stack schemas, compatibility rules, command engine, and template registry used by both the StackForge website and CLI.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas/*": "./src/schemas/*.ts",
+    "./constants/*": "./src/constants/*.ts",
+    "./engine/*": "./src/engine/*.ts",
+    "./rules/*": "./src/rules/*.ts",
+    "./templates/*": "./src/templates/*.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "typescript": "^5",
+    "vitest": "^4.1.9"
+  }
+}

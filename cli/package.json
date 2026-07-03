@@ -1,0 +1,36 @@
+{
+  "name": "stackforge-cli",
+  "version": "0.1.0",
+  "description": "StackForge CLI — generate dev stacks from your terminal",
+  "bin": {
+    "stackforge": "./dist/cli.js"
+  },
+  "main": "./dist/cli.js",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/cli.ts --bundle --platform=node --format=esm --outfile=dist/cli.js --external:@clack/prompts --external:chalk --external:commander --external:ora --external:picocolors --external:zod",
+    "dev": "esbuild src/cli.ts --bundle --platform=node --format=esm --outfile=dist/cli.js --external:@clack/prompts --external:chalk --external:commander --external:ora --external:picocolors --external:zod --watch",
+    "start": "node dist/cli.js"
+  },
+  "keywords": [
+    "cli",
+    "scaffolding",
+    "stack",
+    "developer-tools"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@stackforge/core": "*",
+    "@clack/prompts": "^1.6.0",
+    "chalk": "^5.3.0",
+    "commander": "^14.0.0",
+    "ora": "^8.0.0",
+    "picocolors": "^1.1.1",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "esbuild": "^0.28.1",
+    "typescript": "^5"
+  }
+}
