@@ -1,6 +1,6 @@
 {
   "name": "@boredooms/stackforge-cli",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "StackForge CLI — generate complete, compatibility-checked dev stack setup commands from your terminal",
   "bin": {
     "stackforge": "./dist/cli.js"

@@ -134,8 +134,8 @@ export default function HomePage() {
           {/* Radial glow */}
           <div className="absolute inset-0 sf-glow-radial pointer-events-none" aria-hidden="true" />
 
-          <motion.div 
-            style={{ y: heroY, opacity: heroOpacity }}
+          <motion.div
+            style={{ opacity: heroOpacity, y: heroY }}
             className="relative mx-auto max-w-6xl px-4 sm:px-6 py-20 lg:py-28"
           >
             <div className="flex flex-col lg:flex-row items-center gap-12 lg:gap-16">
@@ -307,16 +307,16 @@ export default function HomePage() {
                 className="sf-terminal p-4 w-full max-w-md font-mono text-xs leading-6 flex-shrink-0"
               >
                 <div className="text-muted-foreground mb-3 pb-2 border-b border-white/5 text-[11px]">
-                  $ npm install -g stackforge-cli
+                  $ npm install -g @boredooms/stackforge-cli
                 </div>
                 <div className="space-y-1">
-                  <div><span className="text-white/30">$</span> <span className="text-white/80">stackforge create my-app</span></div>
+                  <div><span className="text-white/30">$</span> <span className="text-white/80">stackforge create my-app --execute</span></div>
                   <div><span className="text-white/20">?</span> <span className="text-white/40">Category: SaaS App</span></div>
                   <div><span className="text-white/20">?</span> <span className="text-white/40">Framework: Next.js</span></div>
                   <div><span className="text-white/20">?</span> <span className="text-white/40">Package manager: pnpm</span></div>
                   <div><span className="text-white/20">?</span> <span className="text-white/40">Database: Supabase</span></div>
                   <div className="mt-2"><span className="text-emerald-400">✓</span> <span className="text-emerald-400/80">Stack validated</span></div>
-                  <div><span className="text-emerald-400">✓</span> <span className="text-emerald-400/80">Commands ready — proceed? (y/N)</span></div>
+                  <div><span className="text-emerald-400">✓</span> <span className="text-emerald-400/80">Run these commands now? (y/N)</span></div>
                 </div>
               </motion.div>
 
@@ -339,13 +339,15 @@ export default function HomePage() {
                 </h2>
                 <p className="text-muted-foreground text-sm leading-relaxed max-w-sm mx-auto lg:mx-0">
                   The StackForge CLI uses the exact same compatibility engine
-                  and command generator as the website. Switch between browser
-                  and terminal without losing a step.
+                  and command generator as the website. Preview commands by
+                  default, or add <code className="text-foreground/80">--execute</code> to
+                  confirm once and let it run the setup for you — stops
+                  immediately on the first failure, never guesses past an error.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-3 self-center lg:self-start">
                   <div className="sf-terminal px-4 py-2 text-xs font-mono text-foreground/70 flex items-center gap-2">
                     <Copy size={11} className="text-muted-foreground" />
-                    npm install -g stackforge-cli
+                    npm install -g @boredooms/stackforge-cli
                   </div>
                 </div>
               </motion.div>

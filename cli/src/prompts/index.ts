@@ -9,11 +9,13 @@ import * as p from "@clack/prompts";
 import pc from "picocolors";
 import { resolveStack, generateOutput } from "../core/engine.js";
 import { renderOutput } from "../output/renderer.js";
+import { executeCommands } from "../core/executor.js";
 import {
   CATEGORIES,
   FRAMEWORK_OPTIONS, LANGUAGE_OPTIONS, PACKAGE_MANAGER_OPTIONS, STYLING_OPTIONS,
   UI_LIBRARY_OPTIONS, DATABASE_OPTIONS, ORM_OPTIONS, AUTH_OPTIONS,
   DEPLOYMENT_OPTIONS, DEV_TOOL_OPTIONS,
+  getTemplate, resolveFromTemplate,
   type ProjectCategory, type Framework, type Language, type PackageManager, type Styling,
   type UILibrary, type Database, type ORM, type AuthProvider, type DeploymentTarget, type DevTool,
 } from "@stackforge/core";
@@ -24,14 +26,36 @@ interface CreateFlowOptions {
   pm?: string;
   confirm?: boolean;
   dryRun?: boolean;
+  execute?: boolean;
+  force?: boolean;
+  timeout?: string;
 }
+
+const VALID_PMS = ["npm", "pnpm", "bun", "yarn"];
 
 export async function runCreateFlow(options: CreateFlowOptions): Promise<void> {
   const { projectName = "my-app", dryRun = false } = options;
 
   console.clear();
-  
+
   p.intro(`${pc.bgCyan(pc.black(" STACKFORGE "))} ${pc.dim("Generate your perfect dev stack")}`);
+
+  // ── Template mode: skip the wizard entirely and load a built-in stack ──
+  if (options.template) {
+    const template = getTemplate(options.template);
+    if (!template) {
+      p.cancel(`Unknown template: "${options.template}". Run "stackforge preview --help" or check the docs for valid template IDs.`);
+      process.exit(1);
+    }
+
+    const overrides = options.pm && VALID_PMS.includes(options.pm)
+      ? { packageManager: options.pm as PackageManager }
+      : undefined;
+
+    const stack = resolveFromTemplate(template, overrides);
+    await finishFlow(stack, projectName, options, dryRun);
+    return;
+  }
 
   // 1. Category
   const category = await p.select({
@@ -55,8 +79,8 @@ export async function runCreateFlow(options: CreateFlowOptions): Promise<void> {
   if (p.isCancel(language)) { p.cancel("Operation cancelled."); process.exit(0); }
 
   // 4. Package Manager
-  const pmChoice = options.pm && ["npm", "pnpm", "bun", "yarn"].includes(options.pm) 
-    ? options.pm 
+  const pmChoice = options.pm && VALID_PMS.includes(options.pm)
+    ? options.pm
     : undefined;
 
   let packageManager = pmChoice;
@@ -119,10 +143,6 @@ export async function runCreateFlow(options: CreateFlowOptions): Promise<void> {
   });
   if (p.isCancel(devTools)) { p.cancel("Operation cancelled."); process.exit(0); }
 
-  const s = p.spinner();
-  s.start("Validating stack and generating commands");
-
-  // Resolve and generate
   const stack = resolveStack({
     category: category as ProjectCategory,
     framework: framework as Framework,
@@ -137,8 +157,25 @@ export async function runCreateFlow(options: CreateFlowOptions): Promise<void> {
     devTools: devTools as DevTool[]
   });
 
+  await finishFlow(stack, projectName, options, dryRun);
+}
+
+/**
+ * Shared tail of the create flow: generate output, render it, and — if
+ * the user opted in — confirm and execute the generated commands.
+ * Used by both the interactive wizard and --template shortcut.
+ */
+async function finishFlow(
+  stack: ReturnType<typeof resolveStack>,
+  projectName: string,
+  options: CreateFlowOptions,
+  dryRun: boolean
+): Promise<void> {
+  const s = p.spinner();
+  s.start("Validating stack and generating commands");
+
   // Small delay for the spinner effect
-  await new Promise(r => setTimeout(r, 600));
+  await new Promise(r => setTimeout(r, 400));
 
   const output = generateOutput(stack, projectName);
 
@@ -146,12 +183,61 @@ export async function runCreateFlow(options: CreateFlowOptions): Promise<void> {
 
   renderOutput(output, { isPreview: dryRun });
 
-  if (!dryRun) {
-    p.note(
-      "Command execution is disabled in this scaffold version.\nCopy the commands above to run them manually.",
-      "Execution Note"
-    );
+  const hasBlockingIssues = output.compatibility.some((r) => r.status === "incompatible");
+
+  if (dryRun) {
+    p.outro(`${pc.dim("Dry run — no commands were executed.")}`);
+    return;
   }
 
-  p.outro(`✨ Good luck with your project!`);
+  if (!options.execute) {
+    p.note(
+      "Copy the commands above to run them manually, or re-run with --execute to have\nStackForge run them for you (you'll be asked to confirm first).",
+      "Execution"
+    );
+    p.outro(`✨ Good luck with your project!`);
+    return;
+  }
+
+  // ── --execute was passed: confirm (unless --no-confirm) and run ──
+  if (hasBlockingIssues && !options.force) {
+    p.log.error(pc.red("Refusing to execute: this stack has incompatible selections."));
+    p.log.message(pc.dim("Re-run with --force to execute anyway, or fix the selections above."));
+    p.outro("Execution skipped.");
+    process.exitCode = 1;
+    return;
+  }
+
+  if (options.confirm !== false) {
+    const shouldRun = await p.confirm({
+      message: hasBlockingIssues
+        ? "This stack has compatibility warnings. Run the commands above anyway?"
+        : "Run the commands above now? This will create files and install packages.",
+      initialValue: false,
+    });
+    if (p.isCancel(shouldRun) || !shouldRun) {
+      p.cancel("Execution cancelled. Nothing was run.");
+      return;
+    }
+  }
+
+  const timeoutMs = options.timeout ? Number(options.timeout) * 1000 : undefined;
+
+  p.log.step("Running commands — press Ctrl+C at any time to stop.");
+
+  const result = executeCommands(output, {
+    force: options.force,
+    timeoutMs: Number.isFinite(timeoutMs) ? timeoutMs : undefined,
+  });
+
+  if (result.ok) {
+    p.outro(pc.green(`✓ ${projectName} is ready. Good luck with your project!`));
+    return;
+  }
+
+  p.log.error(pc.red(result.reason ?? "Execution failed."));
+  if (result.failedBlock) p.log.message(`  Block: ${result.failedBlock}`);
+  if (result.failedCommand) p.log.message(`  Command: ${result.failedCommand}`);
+  p.outro(pc.red("Setup stopped early. Fix the issue above and re-run, or finish the remaining steps manually."));
+  process.exitCode = 1;
 }
